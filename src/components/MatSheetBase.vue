@@ -383,11 +383,20 @@ function clearPhaseTimer() {
 }
 
 /**
+ * 只查询 Sheet 壳层自身节点，避免插槽内容里的循环动画阻塞生命周期。
+ *
+ * @returns {(Element | null)[]}
+ */
+function phaseTargets() {
+  return [root.value, panelElement.value];
+}
+
+/**
  * @param {number} duration
  * @param {() => void} callback
  */
 function waitForPhase(duration, callback) {
-  phaseMotion.wait(root.value, duration, callback);
+  phaseMotion.wait(phaseTargets(), duration, callback);
 }
 
 /**
@@ -1051,7 +1060,7 @@ function closeSheet() {
   closeMotion.start({
     canStart: () => rendered.value && phase.value !== 'closing',
     duration: 200,
-    getElement: () => root.value,
+    getElement: phaseTargets,
     isActive: () => mounted && !props.modelValue
       && phase.value === 'closing'
       && rendered.value

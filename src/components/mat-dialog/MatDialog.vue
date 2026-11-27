@@ -180,6 +180,7 @@ const hasExplicitAttach = Object.prototype.hasOwnProperty.call(
 );
 const activatorHost = ref(null);
 const surface = ref(null);
+const panelElement = ref(null);
 const rendered = ref(false);
 const phase = ref('closed');
 const teleportTarget = ref(null);
@@ -245,11 +246,20 @@ function clearPhaseTimer() {
 }
 
 /**
+ * 只查询对话框壳层自身节点，避免插槽内容里的循环动画阻塞生命周期。
+ *
+ * @returns {(Element | null)[]}
+ */
+function phaseTargets() {
+  return [root.value, panelElement.value];
+}
+
+/**
  * @param {number} duration
  * @param {() => void} callback
  */
 function waitForPhase(duration, callback) {
-  phaseMotion.wait(root.value, duration, callback);
+  phaseMotion.wait(phaseTargets(), duration, callback);
 }
 
 /**
@@ -441,7 +451,7 @@ function closeDialog() {
   closeMotion.start({
     canStart: () => rendered.value && phase.value !== 'closing',
     duration: 200,
-    getElement: () => root.value,
+    getElement: phaseTargets,
     isActive: () => mounted && !propsWithDefaults.modelValue
       && phase.value === 'closing'
       && rendered.value
@@ -572,7 +582,7 @@ watchEffect(() => {
       @keydown="handleKeyDown"
       @pointerdown="handleScrimPointerDown"
     >
-      <div class="mat-dialog__panel" :style="panelStyle">
+      <div ref="panelElement" class="mat-dialog__panel" :style="panelStyle">
         <template v-if="propsWithDefaults.fullScreen">
           <header class="mat-dialog__header">
             <MatBtn

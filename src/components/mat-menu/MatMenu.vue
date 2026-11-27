@@ -143,6 +143,7 @@ const appContext = inject(MAT_APP_ROOT_KEY, null);
 const activatorHost = ref(null);
 const scrimElement = ref(null);
 const surface = ref(null);
+const surfaceArea = ref(null);
 const appViewport = shallowRef(null);
 const root = computed(() => surface.value?.root ?? surface.value?.$el ?? null);
 const generatedId = useId().replace(/[^\w-]/g, '-');
@@ -376,11 +377,17 @@ function finishNativeClose() {
   phase.value = 'closed';
 }
 
+function menuMotionTargets() {
+  const surfaceElement = surfaceArea.value?.$el instanceof Element ? surfaceArea.value.$el : null;
+
+  return [root.value, surfaceElement];
+}
+
 function animateNativeClose() {
   closeMotion.start({
     canStart: () => Boolean(root.value) && phase.value !== 'closing',
     duration: CLOSE_DURATION,
-    getElement: () => root.value,
+    getElement: menuMotionTargets,
     isActive: () => phase.value === 'closing' && Boolean(root.value),
     onFinish: finishNativeClose,
     onStart: () => {
@@ -411,7 +418,7 @@ function hidePopover({ immediate = false } = {}) {
     canStart: () => Boolean(root.value && popoverShown)
       && phase.value !== 'closing',
     duration: CLOSE_DURATION,
-    getElement: () => root.value,
+    getElement: menuMotionTargets,
     isActive: () => phase.value === 'closing' && Boolean(root.value),
     onFinish: finishClose,
     onStart: () => {
@@ -958,7 +965,7 @@ if (appContext) {
     @keydown="handleKeyDown"
     @toggle="handleToggle"
   >
-    <MatScrollArea class="mat-menu__surface" bar-width="hidden">
+    <MatScrollArea ref="surfaceArea" class="mat-menu__surface" bar-width="hidden">
       <slot />
     </MatScrollArea>
   </MatSurfaceBase>

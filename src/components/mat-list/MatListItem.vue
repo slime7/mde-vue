@@ -240,6 +240,7 @@ const swipeEnabled = computed(() => (
   propsWithDefaults.swipeable && !propsWithDefaults.disabled && supportsSwipe.value
 ));
 const swipeUnderRef = ref(null);
+const swipeFrontRef = ref(null);
 const swipeShift = ref(0);
 const swipeTranslate = ref(0);
 const swipeDragging = ref(false);
@@ -258,6 +259,10 @@ const swipeMotion = createMotionController();
 
 function swipeRootElement() {
   return dragElement.value;
+}
+
+function swipeMotionElements() {
+  return [swipeRootElement(), swipeFrontRef.value];
 }
 
 function swipeWidth() {
@@ -348,7 +353,7 @@ function restoreSwipeRow() {
  */
 function resetAfterFrontLeave() {
   swipeExitPhase.value = 'leave';
-  swipeMotion.wait(swipeRootElement(), 700, restoreSwipeRow);
+  swipeMotion.wait(swipeMotionElements(), 700, restoreSwipeRow);
 }
 
 /**
@@ -358,7 +363,7 @@ function resetAfterFrontLeave() {
  * @param {'start' | 'end'} direction
  */
 async function dismissSwipeRow(direction) {
-  const element = swipeRootElement();
+  const elements = swipeMotionElements();
   const width = Math.max(swipeWidth(), 1);
 
   swipeRevealed.value = false;
@@ -367,12 +372,12 @@ async function dismissSwipeRow(direction) {
   swipeTranslate.value = physicalFromLogical(swipeShift.value);
 
   await nextTick();
-  swipeMotion.wait(element, SWIPE_LEAVE_FALLBACK, async () => {
+  swipeMotion.wait(elements, SWIPE_LEAVE_FALLBACK, async () => {
     swipeExitPhase.value = 'collapse';
     await nextTick();
-    swipeMotion.wait(element, SWIPE_COLLAPSE_FALLBACK, () => {
+    swipeMotion.wait(elements, SWIPE_COLLAPSE_FALLBACK, () => {
       emit('remove', { direction });
-      swipeMotion.wait(element, SWIPE_RESTORE_FALLBACK, restoreSwipeRow, { fallbackWhenIdle: true });
+      swipeMotion.wait(elements, SWIPE_RESTORE_FALLBACK, restoreSwipeRow, { fallbackWhenIdle: true });
     }, { fallbackWhenIdle: true });
   }, { fallbackWhenIdle: true });
 }
@@ -803,6 +808,7 @@ watch(
     </span>
 
     <div
+      ref="swipeFrontRef"
       class="mat-list-item__swipe-front"
       :class="{
         'mat-list-item__surface': swipeEnabled,
@@ -880,6 +886,7 @@ watch(
     </span>
 
     <div
+      ref="swipeFrontRef"
       class="mat-list-item__swipe-front"
       :class="{
         'mat-list-item__swipe-front--dragging': swipeDragging,

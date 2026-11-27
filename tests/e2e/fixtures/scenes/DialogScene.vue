@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { confirm } from 'mde-vue';
 
 const open = ref(false);
+const progressOpen = ref(false);
 
 function record(name, payload = null) {
   window.pushEvent(name, payload);
@@ -11,6 +12,11 @@ function record(name, payload = null) {
 function close(result) {
   open.value = false;
   record(result);
+}
+
+function closeProgressDialog() {
+  progressOpen.value = false;
+  record('progress-dialog-close-click');
 }
 
 async function runConfirm() {
@@ -60,7 +66,42 @@ async function runConfirm() {
       >
         命令式确认
       </mat-btn>
+
+      <mat-btn
+        data-testid="open-progress-dialog"
+        @click="progressOpen = true"
+      >
+        打开进度对话框
+      </mat-btn>
     </div>
+
+    <mat-dialog
+      v-model="progressOpen"
+      close-on-back
+      title="正在同步"
+      @opened="record('progress-dialog-opened')"
+      @closed="record('progress-dialog-closed')"
+    >
+      <div class="progress-dialog-body">
+        <mat-progress
+          variant="circular"
+          shape="wavy"
+          wave-motion
+          indeterminate
+          :size="40"
+          aria-label="正在同步"
+        />
+        <span>请稍候</span>
+      </div>
+      <template #actions>
+        <mat-btn
+          data-testid="progress-dialog-cancel"
+          @click="closeProgressDialog"
+        >
+          取消
+        </mat-btn>
+      </template>
+    </mat-dialog>
 
     <div class="tall">
       <p>页面滚动占位</p>

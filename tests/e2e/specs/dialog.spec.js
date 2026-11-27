@@ -83,4 +83,18 @@ test.describe('MatDialog 焦点陷阱与滚动锁', () => {
     await second.getByRole('button', { name: '确定' }).click();
     await expect.poll(() => readEvents(page)).toContainEqual({ name: 'confirm-result', payload: true });
   });
+
+  test('包含不确定进度条时可正常打开并关闭', async ({ page }) => {
+    await openScene(page, 'dialog');
+
+    await page.getByTestId('open-progress-dialog').click();
+
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog).toBeVisible();
+    await waitForEvent(page, 'progress-dialog-opened');
+
+    await page.getByTestId('progress-dialog-cancel').click();
+    await waitForEvent(page, 'progress-dialog-closed');
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+  });
 });

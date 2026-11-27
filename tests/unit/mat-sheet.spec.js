@@ -1901,4 +1901,67 @@ describe.each([
     expect(document.body.contains(sheet)).toBe(false);
     expect(wrapper.emitted('closed')).toHaveLength(1);
   });
+
+  it('不等待插槽内容中的子树动画，但仍等待面板壳层自身动画完成', async () => {
+    let finishPanelClose;
+    const panelCloseFinished = new Promise((resolve) => {
+      finishPanelClose = resolve;
+    });
+    const forever = new Promise(() => {});
+
+    Object.defineProperty(Element.prototype, 'getAnimations', {
+      configurable: true,
+      value(options = {}) {
+        if (options.subtree) {
+          return [{
+            finished: forever,
+            playState: 'running',
+          }];
+        }
+
+        const isClosing = this.closest?.('.mat-sheet--closing') !== null;
+
+        if (!isClosing || !this.classList.contains('mat-sheet__panel')) {
+          return [];
+        }
+
+        return [{
+          finished: panelCloseFinished,
+          playState: 'running',
+        }];
+      },
+    });
+
+    const isBottomSheet = Component === MatBottomSheet;
+    const wrapper = mount(Component, {
+      props: {
+        modelValue: true,
+        ...(isBottomSheet ? {} : { title }),
+        variant: 'modal',
+      },
+      attrs: isBottomSheet ? { 'aria-label': title } : undefined,
+      slots: {
+        default: '<div data-test="slot-animation">加载中</div>',
+      },
+    });
+
+    await settleRender();
+    await flushPromises();
+    expect(wrapper.emitted('opened')).toHaveLength(1);
+
+    const sheet = document.body.querySelector('dialog');
+
+    await wrapper.setProps({ modelValue: false });
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(document.body.contains(sheet)).toBe(true);
+
+    finishPanelClose();
+    await flushPromises();
+    await nextTick();
+
+    expect(document.body.contains(sheet)).toBe(false);
+    expect(wrapper.emitted('closed')).toHaveLength(1);
+  });
 });

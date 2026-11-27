@@ -176,6 +176,66 @@ describe('MatDialog', () => {
     expect(wrapper.emitted('closed')).toHaveLength(1);
   });
 
+  it('不等待插槽内容中的子树动画，但仍等待对话框面板自身动画完成', async () => {
+    let finishPanelClose;
+    const panelCloseFinished = new Promise((resolve) => {
+      finishPanelClose = resolve;
+    });
+    const forever = new Promise(() => {});
+
+    Object.defineProperty(Element.prototype, 'getAnimations', {
+      configurable: true,
+      value(options = {}) {
+        if (options.subtree) {
+          return [{
+            finished: forever,
+            playState: 'running',
+          }];
+        }
+
+        const isClosing = this.closest?.('.mat-dialog--closing') !== null;
+
+        if (!isClosing || !this.classList.contains('mat-dialog__panel')) {
+          return [];
+        }
+
+        return [{
+          finished: panelCloseFinished,
+          playState: 'running',
+        }];
+      },
+    });
+
+    const wrapper = mount(MatDialog, {
+      props: {
+        modelValue: true,
+        title: '加载对话框',
+      },
+      slots: {
+        default: '<div data-test="slot-animation">加载中</div>',
+      },
+    });
+
+    await settleRender();
+    await flushPromises();
+    expect(wrapper.emitted('opened')).toHaveLength(1);
+
+    const element = document.body.querySelector('dialog');
+
+    await wrapper.setProps({ modelValue: false });
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(document.body.contains(element)).toBe(true);
+
+    finishPanelClose();
+    await flushPromises();
+    await nextTick();
+
+    expect(document.body.contains(element)).toBe(false);
+    expect(wrapper.emitted('closed')).toHaveLength(1);
+  });
+
   it('快速反向打开时取消尚未完成的关闭', async () => {
     const wrapper = mount(MatDialog, {
       props: {

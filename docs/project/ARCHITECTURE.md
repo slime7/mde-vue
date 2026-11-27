@@ -19,7 +19,7 @@
 
 `MatSurfaceBase` 负责表面组件的动态原生根元素和属性透传；`MatActionBase` 统一处理 button/link 及内部可聚焦宿主的禁用和属性路由，并复用公共 `v-state-layer` 指令表达交互状态；它读取插件设置，在全局涟漪开启时复用公共 `v-ripple` 指令在状态层之上叠加按压涟漪，关闭时不留下任何涟漪 DOM；`MatButtonBase` 在此基础上统一按钮根节点、原生属性、48px 交互目标、焦点和按下形状，供 `MatBtn` 与 `MatFab` 复用；`MatSelectionControlBase` 统一处理选择控件的原生 input、标签、48px 目标区、40px 状态层、属性路由和插件指针设置；`MatTextInputBase` 在此基础上提供浮动标签和辅助信息。`MatItemContentBase` 统一 List 与 MenuItem 的无语义内容排列，`useRovingFocus` 只管理 DOM 顺序和 tabindex，不定义组件键盘含义。这些基础层均为内部实现，不作为公共入口导出。`MatInputBase` 是例外：它作为公共的无边框原生 input/textarea 基础组件，供使用方自定义外层 UI。组件共享的数值工具模块统一处理 CSS 长度、边缘像素值和毫秒延迟的校验、转换与回退（数字与纯数字字符串按数字处理，字符串按 CSS 属性校验），只服务内部组件，不加入公共入口。
 
-内部帧调度器将连续指针输入合并到下一次绘制，并支持交互结束前同步刷新最新输入；Slider、RangeSlider、Panes 与 Sheet 复用该调度器。内部动效控制器优先等待根元素及后代的实际 Web Animations 完成，取消或反向切换时使旧等待失效；只有测试或缺少该 API 的环境使用后备时长。共享滑动手势模块封装仅响应触摸与手写笔的横向跟手拖动，负责意图阈值、按书写方向解析逻辑 start/end、释放速度采样与拖动后 click 抑制；Tabs 内容翻页与 List 项滑动复用该模块，鼠标指针不参与。
+内部帧调度器将连续指针输入合并到下一次绘制，并支持交互结束前同步刷新最新输入；Slider、RangeSlider、Panes 与 Sheet 复用该调度器。内部动效控制器优先等待组件自身壳层元素的实际 Web Animations 完成（不等待插槽后代内容动画），取消或反向切换时使旧等待失效；只有测试或缺少该 API 的环境使用后备时长。共享滑动手势模块封装仅响应触摸与手写笔的横向跟手拖动，负责意图阈值、按书写方向解析逻辑 start/end、释放速度采样与拖动后 click 抑制；Tabs 内容翻页与 List 项滑动复用该模块，鼠标指针不参与。
 
 ## 技术栈
 

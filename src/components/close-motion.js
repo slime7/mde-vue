@@ -2,13 +2,18 @@ import { nextTick } from 'vue';
 import createMotionController from './motion-controller';
 
 /**
+ * @typedef {Element | null | undefined} CloseMotionTarget
+ */
+
+/**
  * @typedef {object} CloseMotionStartOptions
  * @property {boolean | (() => boolean)} [canStart]
  * @property {number} duration
- * @property {() => Element | null} getElement
+ * @property {() => CloseMotionTarget | CloseMotionTarget[]} getElement
  * @property {() => boolean} isActive
  * @property {() => void} onFinish
  * @property {() => void} onStart
+ * @property {boolean} [subtree]
  */
 
 /**
@@ -29,6 +34,7 @@ export default function createCloseMotion({ motion = createMotionController() } 
     isActive,
     onFinish,
     onStart,
+    subtree = false,
   }) {
     const allowed = typeof canStart === 'function' ? canStart() : canStart;
 
@@ -48,7 +54,7 @@ export default function createCloseMotion({ motion = createMotionController() } 
       if (isActive()) {
         onFinish();
       }
-    }, { fallbackWhenIdle: true });
+    }, { fallbackWhenIdle: true, subtree });
   }
 
   return Object.freeze({
